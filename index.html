@@ -1,962 +1,631 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>L81 Print Studio — Stampante Termica Bluetooth</title>
-    
-    <!-- Supporto Web App / PWA su iPad e iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="L81 Print">
-    <meta name="theme-color" content="#0f172a">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Font Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Lucide Icons (per icone nitide e moderne) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>L81 Print Studio</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --ink: #14171a;
+      --muted: #5c6570;
+      --line: #dfe3e8;
+      --accent: #1d6feb;
+      --accent-ink: #ffffff;
+    }
 
-    <style>
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
+    * { box-sizing: border-box; }
 
-        /* Personalizzazione scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
 
-        /* Ombra realistica per il foglio di anteprima */
-        .paper-shadow {
-            box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.05);
-        }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
-        /* Slider styling moderno per touch iPad */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            background: #e2e8f0;
-            height: 6px;
-            border-radius: 9999px;
-            outline: none;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #2563eb;
-            cursor: pointer;
-            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
-            border: 2px solid #ffffff;
-        }
+    .brand { font-weight: 700; font-size: 16px; }
+    .sub { color: var(--muted); font-size: 12px; }
 
-        /* Gestione stampa nativa / AirPrint / Esporta PDF */
-        @media print {
-            body {
-                background: #ffffff !important;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-            .no-print {
-                display: none !important;
-            }
-            #print-area-wrapper {
-                display: flex !important;
-                justify-content: center !important;
-                align-items: flex-start !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                background: #ffffff !important;
-                width: 100% !important;
-                height: auto !important;
-                overflow: visible !important;
-            }
-            #paper-canvas-container {
-                box-shadow: none !important;
-                border: none !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                max-width: none !important;
-                max-height: none !important;
-            }
-            #preview-canvas {
-                width: 100% !important;
-                height: auto !important;
-                display: block !important;
-            }
-        }
-    </style>
-    
-    <!-- Tag style dinamico aggiornato via JS per @page size -->
-    <style id="dynamic-print-page-style">
-        @page {
-            size: A4 portrait;
-            margin: 0mm;
-        }
-    </style>
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .layout {
+      max-width: 1120px;
+      margin: 18px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tabs button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #eef4ff;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    textarea, select, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    textarea { min-height: 140px; resize: vertical; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .preview-wrap {
+      background: #e9ecf0;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 460px;
+      overflow: auto;
+    }
+
+    .sheet {
+      width: 80mm;
+      background: #fff;
+      color: #000;
+      padding: 6mm;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+
+    .sheet.paper-a4 { width: 100%; max-width: 620px; }
+
+    #print-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    #preview-canvas {
+      display: none;
+      width: 100%;
+      height: auto;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 10px;
+      background: #f8f9fb;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      word-break: break-word;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.22);
+    }
+
+    .progress { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+    /* Regole stampa termica 80 mm senza fogli A4 vuoti */
+    @media print {
+      @page {
+        size: 80mm auto;
+        margin: 0;
+      }
+
+      html, body {
+        width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff !important;
+      }
+
+      header, .panel, .no-print, .modal-backdrop {
+        display: none !important;
+      }
+
+      .layout, .preview-wrap {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        min-height: 0 !important;
+      }
+
+      .sheet, .sheet.paper-a4 {
+        width: 80mm !important;
+        max-width: 80mm !important;
+        padding: 2mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col overflow-x-hidden">
+<body>
+  <header class="no-print">
+    <div>
+      <div class="brand">L81 Print Studio</div>
+      <div class="sub">Bisoftice L81 · WebBLE / Bluefy</div>
+    </div>
+    <div class="actions">
+      <span id="ble-status" class="sub">Disconnesso</span>
+      <button id="btn-connect" class="primary" type="button">Connetti</button>
+      <button id="btn-disconnect" type="button" disabled>Disconnetti</button>
+    </div>
+  </header>
 
-    <!-- Header / Barra superiore -->
-    <header class="no-print bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
-                <i data-lucide="printer" class="w-5 h-5"></i>
-            </div>
-            <div>
-                <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight text-slate-900">L81 Print Studio</h1>
-                <p class="text-xs text-slate-500 hidden sm:block">Ottimizzato per iPad • Bisofice L81 / Lucky Jingle</p>
-            </div>
-        </div>
+  <main class="layout">
+    <section class="panel no-print">
+      <div class="tabs">
+        <button id="tab-text" class="active" type="button">Testo / Note</button>
+        <button id="tab-img" type="button">Immagine / Foto</button>
+      </div>
 
-        <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Badge stato connessione -->
-            <div id="bt-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
-                <span id="bt-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                <span id="bt-status-text" class="hidden sm:inline">Disconnesso</span>
-            </div>
-
-            <!-- Pulsante Connetti / Disconnetti Bluetooth -->
-            <button id="btn-connect-bt" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm">
-                <i data-lucide="bluetooth" class="w-4 h-4"></i>
-                <span id="btn-connect-label">Connetti</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- Layout Principale Responsive (Sidebar a sinistra su iPad Landscape, impilato su Portrait/Mobile) -->
-    <main class="flex-1 flex flex-col lg:flex-row lg:h-[calc(100vh-65px)] overflow-hidden">
-
-        <!-- PANNELLO DI CONTROLLO LATERALE -->
-        <aside class="no-print w-full lg:w-[390px] xl:w-[420px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col overflow-y-auto shrink-0 z-20">
-            
-            <!-- Avviso Compatibilità iOS Safari / Web Bluetooth -->
-            <div id="ios-warning-banner" class="hidden m-4 mb-0 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">
-                <div class="flex items-start gap-2.5">
-                    <i data-lucide="info" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-                    <div class="text-xs leading-relaxed">
-                        <p class="font-semibold mb-1">Nota per utenti iPad / Safari</p>
-                        <p>Safari su iPad non supporta ancora Web Bluetooth nativo. Per stampare direttamente via Bluetooth apri questa pagina con l'app gratuita <strong>Bluefy</strong> o <strong>WebBLE</strong>. In alternativa usa il tasto <strong>AirPrint / Esporta PDF</strong> qui sotto.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Sezione 1: Sorgente Contenuto (Tabs) -->
-            <div class="p-4 border-b border-slate-100">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Contenuto da Stampare</label>
-                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
-                    <button id="tab-text" class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all">
-                        <i data-lucide="file-text" class="w-4 h-4"></i>
-                        Testo / Note
-                    </button>
-                    <button id="tab-image" class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
-                        <i data-lucide="image" class="w-4 h-4"></i>
-                        Immagine / Foto
-                    </button>
-                </div>
-
-                <!-- Pannello Editor Testo -->
-                <div id="panel-text" class="mt-3 space-y-3">
-                    <textarea id="text-input" rows="5" class="w-full p-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-sm leading-relaxed resize-y" placeholder="Scrivi o incolla qui le tue note, liste, appunti o documenti...">APPUNTI DI STAMPA — L81
-
+      <div id="box-text">
+        <label>
+          Contenuto da stampare
+          <textarea id="input-text">APPUNTI DI STAMPA — L81
 • Stampante: Bisofice L81 Termica
 • Connessione: Bluetooth BLE
-• Orientamento: Orizzontale e Verticale
+• Formato target: 80 mm / 576 px</textarea>
+        </label>
+        <div class="row" style="margin-top:8px;">
+          <label>
+            Dimensione
+            <select id="font-size">
+              <option value="16px">Piccolo</option>
+              <option value="20px" selected>Medio</option>
+              <option value="26px">Grande</option>
+            </select>
+          </label>
+          <label>
+            Allineamento
+            <select id="text-align">
+              <option value="left" selected>Sinistra</option>
+              <option value="center">Centro</option>
+              <option value="right">Destra</option>
+            </select>
+          </label>
+        </div>
+      </div>
 
-Usa questo editor per stampare note, elenchi o documenti direttamente dal tuo iPad senza inchiostro!</textarea>
-                    
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">Dimensione carattere</label>
-                            <select id="font-size-select" class="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-500">
-                                <option value="22">Piccolo</option>
-                                <option value="28" selected>Medio</option>
-                                <option value="36">Grande</option>
-                                <option value="48">Molto Grande</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs text-slate-500 mb-1">Allineamento</label>
-                            <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
-                                <button data-align="left" class="align-btn p-1.5 rounded-lg bg-white shadow-sm flex justify-center"><i data-lucide="align-left" class="w-4 h-4"></i></button>
-                                <button data-align="center" class="align-btn p-1.5 rounded-lg hover:bg-white/60 flex justify-center"><i data-lucide="align-center" class="w-4 h-4"></i></button>
-                                <button data-align="right" class="align-btn p-1.5 rounded-lg hover:bg-white/60 flex justify-center"><i data-lucide="align-right" class="w-4 h-4"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+      <div id="box-img" style="display:none;">
+        <label>
+          Seleziona immagine
+          <input id="input-file" type="file" accept="image/*" />
+        </label>
+      </div>
 
-                <!-- Pannello Caricamento Immagine -->
-                <div id="panel-image" class="hidden mt-3 space-y-3">
-                    <label for="image-upload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-2xl cursor-pointer transition-all p-4 text-center">
-                        <i data-lucide="upload-cloud" class="w-8 h-8 text-blue-600 mb-1.5"></i>
-                        <span class="text-sm font-semibold text-slate-700">Tocca per caricare foto o screenshot</span>
-                        <span class="text-xs text-slate-400 mt-0.5">PNG, JPG, WebP</span>
-                        <input id="image-upload" type="file" accept="image/*" class="hidden">
-                    </label>
-                    <div id="image-file-info" class="hidden flex items-center justify-between px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                        <span id="image-file-name" class="truncate font-medium text-slate-700 mr-2"></span>
-                        <button id="btn-clear-image" class="text-red-500 hover:text-red-700 font-semibold shrink-0">Rimuovi</button>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-600">Adatta immagine</span>
-                        <select id="image-fit-select" class="p-1.5 rounded-lg border border-slate-200 bg-white text-xs outline-none">
-                            <option value="contain" selected>Intera (con margini)</option>
-                            <option value="cover">Riempi foglio</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
+      <div class="row">
+        <label>
+          Anteprima
+          <select id="paper-mode">
+            <option value="80mm" selected>Rotolo 80 mm</option>
+            <option value="a4">Simula A4 (solo video)</option>
+          </select>
+        </label>
+        <label>
+          Soglia B/N
+          <input id="threshold" type="range" min="60" max="220" value="160" />
+        </label>
+      </div>
 
-            <!-- Sezione 2: Formato Carta & Orientamento -->
-            <div class="p-4 border-b border-slate-100 space-y-3">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Formato Carta Bisofice L81</label>
-                
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-xs text-slate-500 mb-1">Misura Rotolo / Foglio</label>
-                        <select id="paper-size-select" class="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:border-blue-500">
-                            <option value="A4" selected>A4 (210 × 297 mm)</option>
-                            <option value="Letter">US Letter (216 × 279 mm)</option>
-                            <option value="110mm">Rotolo 110 mm</option>
-                            <option value="80mm">Rotolo 80 mm</option>
-                            <option value="53mm">Etichetta 53 mm</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-500 mb-1">Orientamento</label>
-                        <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl h-[42px]">
-                            <button id="btn-orient-portrait" class="flex items-center justify-center gap-1 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition-all">
-                                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Vert.
-                            </button>
-                            <button id="btn-orient-landscape" class="flex items-center justify-center gap-1 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-all">
-                                <i data-lucide="tablet" class="w-3.5 h-3.5 rotate-90"></i> Orizz.
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+      <label>
+        Contrasto
+        <input id="contrast" type="range" min="0.5" max="2.5" step="0.1" value="1.2" />
+      </label>
 
-            <!-- Sezione 3: Ottimizzazione Stampa Termica (B/N, Contrasto, Dithering) -->
-            <div class="p-4 space-y-4">
-                <div class="flex items-center justify-between">
-                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Filtri Stampa Termica</label>
-                    <button id="btn-reset-filters" class="text-xs font-medium text-blue-600 hover:underline">Ripristina</button>
-                </div>
+      <button id="btn-ble-print" class="primary" type="button" disabled>Stampa su Bluetooth (BLE)</button>
+      <button id="btn-airprint" type="button">Stampa / Esporta PDF (AirPrint)</button>
 
-                <div>
-                    <div class="flex justify-between text-xs mb-1.5">
-                        <span class="text-slate-700 font-medium">Modalità Conversione</span>
-                    </div>
-                    <select id="dither-mode-select" class="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-500">
-                        <option value="dither" selected>Dithering (Ottimo per foto e sfumature)</option>
-                        <option value="threshold">Soglia B/N netta (Ottimo per testo e loghi)</option>
-                        <option value="grayscale">Scala di grigi (Anteprima / AirPrint)</option>
-                    </select>
-                </div>
+      <div id="log" class="status">Pronto.</div>
+    </section>
 
-                <!-- Luminosità -->
-                <div>
-                    <div class="flex justify-between text-xs mb-1.5">
-                        <span class="text-slate-600">Luminosità</span>
-                        <span id="val-brightness" class="font-semibold text-slate-900">0</span>
-                    </div>
-                    <input id="slider-brightness" type="range" min="-100" max="100" value="0" class="w-full">
-                </div>
+    <section class="preview-wrap">
+      <div id="sheet" class="sheet">
+        <pre id="print-text"></pre>
+        <canvas id="preview-canvas"></canvas>
+      </div>
+    </section>
+  </main>
 
-                <!-- Contrasto -->
-                <div>
-                    <div class="flex justify-between text-xs mb-1.5">
-                        <span class="text-slate-600">Contrasto</span>
-                        <span id="val-contrast" class="font-semibold text-slate-900">15</span>
-                    </div>
-                    <input id="slider-contrast" type="range" min="-100" max="100" value="15" class="w-full">
-                </div>
+  <div id="modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <strong id="modal-title">Invio dati alla stampante...</strong>
+      <div id="modal-progress" class="progress">0%</div>
+    </div>
+  </div>
 
-                <!-- Soglia B/N -->
-                <div id="threshold-control-group">
-                    <div class="flex justify-between text-xs mb-1.5">
-                        <span class="text-slate-600">Soglia Bianco / Nero</span>
-                        <span id="val-threshold" class="font-semibold text-slate-900">140</span>
-                    </div>
-                    <input id="slider-threshold" type="range" min="10" max="245" value="140" class="w-full">
-                </div>
-            </div>
+  <script>
+    (() => {
+      const PRINTER_WIDTH_PX = 576; // 80mm @ 203 dpi
+      const CHUNK_SIZE = 120;
 
-            <!-- Azioni di Stampa (fisse in fondo al pannello laterale su desktop) -->
-            <div class="p-4 mt-auto bg-slate-50 border-t border-slate-200 space-y-2.5">
-                <button id="btn-print-bt" class="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all">
-                    <i data-lucide="bluetooth" class="w-4 h-4"></i>
-                    Stampa su Bluetooth (BLE)
-                </button>
-                <button id="btn-print-airprint" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-800 border border-slate-300 font-semibold text-sm transition-all">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    Stampa / Esporta PDF (AirPrint)
-                </button>
-            </div>
-        </aside>
+      const els = {
+        connect: document.getElementById('btn-connect'),
+        disconnect: document.getElementById('btn-disconnect'),
+        bleStatus: document.getElementById('ble-status'),
+        tabText: document.getElementById('tab-text'),
+        tabImg: document.getElementById('tab-img'),
+        boxText: document.getElementById('box-text'),
+        boxImg: document.getElementById('box-img'),
+        inputText: document.getElementById('input-text'),
+        fontSize: document.getElementById('font-size'),
+        textAlign: document.getElementById('text-align'),
+        inputFile: document.getElementById('input-file'),
+        paperMode: document.getElementById('paper-mode'),
+        threshold: document.getElementById('threshold'),
+        contrast: document.getElementById('contrast'),
+        blePrint: document.getElementById('btn-ble-print'),
+        airprint: document.getElementById('btn-airprint'),
+        log: document.getElementById('log'),
+        sheet: document.getElementById('sheet'),
+        printText: document.getElementById('print-text'),
+        canvas: document.getElementById('preview-canvas'),
+        modal: document.getElementById('modal'),
+        modalTitle: document.getElementById('modal-title'),
+        modalProgress: document.getElementById('modal-progress'),
+      };
 
-        <!-- AREA ANTEPRIMA FOGLIO CENTRALE -->
-        <section id="print-area-wrapper" class="flex-1 bg-slate-200/70 p-4 sm:p-8 flex flex-col items-center justify-center overflow-auto relative min-h-[420px]">
-            
-            <!-- Info rapida dimensioni sopra al foglio -->
-            <div class="no-print mb-3 flex items-center gap-2 text-xs font-medium text-slate-500 bg-white/80 backdrop-blur px-3 py-1 rounded-full shadow-sm border border-slate-200/60">
-                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                <span id="preview-info-label">A4 Verticale • 210 × 297 mm</span>
-            </div>
+      let mode = 'text';
+      let loadedImage = null;
+      let bleDevice = null;
+      let writeChar = null;
 
-            <!-- Contenitore del foglio termico -->
-            <div id="paper-canvas-container" class="bg-white paper-shadow rounded-sm transition-all duration-300 flex items-center justify-center overflow-hidden">
-                <canvas id="preview-canvas" class="max-w-full max-h-[75vh] w-auto h-auto block"></canvas>
-            </div>
+      function setLog(msg) {
+        els.log.textContent = msg;
+      }
 
-            <!-- Overlay di progresso stampa Bluetooth -->
-            <div id="print-progress-overlay" class="no-print hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
-                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-                        <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-slate-900">Invio dati alla stampante...</h3>
-                        <p id="print-progress-text" class="text-xs text-slate-500 mt-1">Preparazione righe termiche</p>
-                    </div>
-                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                        <div id="print-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
-                    </div>
-                </div>
-            </div>
+      function renderPreview() {
+        els.sheet.classList.toggle('paper-a4', els.paperMode.value === 'a4');
+        els.printText.style.fontSize = els.fontSize.value;
+        els.printText.style.textAlign = els.textAlign.value;
+        els.printText.textContent = els.inputText.value;
 
-        </section>
-    </main>
-
-    <!-- Toast / Message Box per notifiche (Mai usare alert()) -->
-    <div id="toast-container" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90vw] max-w-md pointer-events-none"></div>
-
-    <script>
-        // ==========================================
-        // INIZIALIZZAZIONE E STATO APPLICAZIONE
-        // ==========================================
-        const state = {
-            mode: 'text', // 'text' | 'image'
-            paperSize: 'A4',
-            orientation: 'portrait', // 'portrait' | 'landscape'
-            align: 'left',
-            fontSize: 28,
-            imageFit: 'contain',
-            ditherMode: 'dither', // 'dither' | 'threshold' | 'grayscale'
-            brightness: 0,
-            contrast: 15,
-            threshold: 140,
-            loadedImage: null,
-            // Stato Bluetooth
-            bleDevice: null,
-            bleServer: null,
-            bleCharacteristic: null,
-            isConnected: false
-        };
-
-        // Definizioni formati carta (mm e proporzioni pixel per anteprima/stampa)
-        const PAPER_SPECS = {
-            'A4':     { w: 210, h: 297, label: 'A4',        dotsWidth: 1664 }, // ~203 dpi ≈ 8 dots/mm
-            'Letter': { w: 216, h: 279, label: 'US Letter', dotsWidth: 1728 },
-            '110mm':  { w: 110, h: 160, label: '110 mm',    dotsWidth: 832  },
-            '80mm':   { w: 80,  h: 140, label: '80 mm',     dotsWidth: 576  },
-            '53mm':   { w: 53,  h: 90,  label: '53 mm',     dotsWidth: 384  }
-        };
-
-        // UUID comuni per stampanti termiche portatili BLE (Lucky Jingle / PeriPage / ESC-POS)
-        const COMMON_PRINTER_SERVICES = [
-            '000018f0-0000-1000-8000-00805f9b34fb',
-            '0000ff00-0000-1000-8000-00805f9b34fb',
-            '0000ae30-0000-1000-8000-00805f9b34fb',
-            '0000fee7-0000-1000-8000-00805f9b34fb',
-            '49535343-fe7d-4ae5-8fa9-9fafd205e455'
-        ];
-
-        // Riferimenti DOM
-        const canvas = document.getElementById('preview-canvas');
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        const textInput = document.getElementById('text-input');
-        const imageUpload = document.getElementById('image-upload');
-        const paperSizeSelect = document.getElementById('paper-size-select');
-        const fontSizeSelect = document.getElementById('font-size-select');
-        const imageFitSelect = document.getElementById('image-fit-select');
-        const ditherModeSelect = document.getElementById('dither-mode-select');
-        const sliderBrightness = document.getElementById('slider-brightness');
-        const sliderContrast = document.getElementById('slider-contrast');
-        const sliderThreshold = document.getElementById('slider-threshold');
-        const printPageStyle = document.getElementById('dynamic-print-page-style');
-
-        // ==========================================
-        // NOTIFICHE TOAST (NO ALERT)
-        // ==========================================
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const colors = {
-                info: 'bg-slate-900 text-white',
-                success: 'bg-emerald-600 text-white',
-                warning: 'bg-amber-500 text-white',
-                error: 'bg-red-600 text-white'
-            };
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 pointer-events-auto transform translate-y-2 opacity-0`;
-            toast.textContent = message;
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
+        if (mode === 'text') {
+          els.printText.style.display = 'block';
+          els.canvas.style.display = 'none';
+          return;
         }
 
-        // ==========================================
-        // RILEVAMENTO SAFARI / iPad WEB BLUETOOTH
-        // ==========================================
-        function checkBluetoothSupport() {
-            const banner = document.getElementById('ios-warning-banner');
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-            if (!navigator.bluetooth) {
-                banner.classList.remove('hidden');
-                if (!isIOS) {
-                    banner.querySelector('p.font-semibold').textContent = 'Web Bluetooth non supportato su questo browser';
-                    banner.querySelector('p:not(.font-semibold)').innerHTML = 'Usa Chrome, Edge oppure su iPad apri questa web app con <strong>Bluefy</strong> o <strong>WebBLE</strong>. Puoi sempre usare il tasto <strong>AirPrint / Esporta PDF</strong>.';
-                }
-            }
+        els.printText.style.display = 'none';
+        els.canvas.style.display = 'block';
+
+        if (!loadedImage) return;
+
+        const scale = PRINTER_WIDTH_PX / loadedImage.width;
+        const height = Math.max(1, Math.round(loadedImage.height * scale));
+        els.canvas.width = PRINTER_WIDTH_PX;
+        els.canvas.height = height;
+
+        const ctx = els.canvas.getContext('2d');
+        ctx.filter = `contrast(${els.contrast.value})`;
+        ctx.drawImage(loadedImage, 0, 0, PRINTER_WIDTH_PX, height);
+        ctx.filter = 'none';
+
+        const imgData = ctx.getImageData(0, 0, PRINTER_WIDTH_PX, height);
+        const d = imgData.data;
+        const thr = Number(els.threshold.value);
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = lum >= thr ? 255 : 0;
+          d[i] = d[i + 1] = d[i + 2] = v;
         }
+        ctx.putImageData(imgData, 0, 0);
+      }
 
-        // ==========================================
-        // RENDERING ANTEPRIMA E FILTRI TERMICI
-        // ==========================================
-        function updatePrintPageCSS() {
-            const spec = PAPER_SPECS[state.paperSize];
-            const isLandscape = state.orientation === 'landscape';
-            const w = isLandscape ? spec.h : spec.w;
-            const h = isLandscape ? spec.w : spec.h;
-            printPageStyle.textContent = `@page { size: ${w}mm ${h}mm; margin: 0mm; }`;
-            document.getElementById('preview-info-label').textContent = `${spec.label} ${isLandscape ? 'Orizzontale' : 'Verticale'} • ${w} × ${h} mm`;
-        }
+      function textToRasterCanvas() {
+        const lines = els.inputText.value.split('\n');
+        const fontPx = parseInt(els.fontSize.value, 10) * 1.45;
+        const lineH = Math.ceil(fontPx * 1.35);
+        const pad = 24;
+        const height = Math.max(120, lines.length * lineH + pad * 2);
 
-        function renderPreview() {
-            updatePrintPageCSS();
-            const spec = PAPER_SPECS[state.paperSize];
-            const isLandscape = state.orientation === 'landscape';
+        const c = document.createElement('canvas');
+        c.width = PRINTER_WIDTH_PX;
+        c.height = height;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
 
-            // Risoluzione di lavoro bilanciata per prestazioni fluide su iPad
-            const baseLong = 960;
-            const ratio = spec.h / spec.w;
-            const targetW = isLandscape ? baseLong : Math.round(baseLong / ratio);
-            const targetH = isLandscape ? Math.round(baseLong / ratio) : baseLong;
+        ctx.fillStyle = '#000';
+        ctx.font = `${Math.round(fontPx)}px sans-serif`;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = els.textAlign.value;
 
-            canvas.width = targetW;
-            canvas.height = targetH;
+        const x =
+          els.textAlign.value === 'center'
+            ? c.width / 2
+            : els.textAlign.value === 'right'
+            ? c.width - pad
+            : pad;
 
-            // Sfondo bianco puro
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, targetW, targetH);
-
-            if (state.mode === 'text') {
-                renderTextContent(targetW, targetH);
-            } else {
-                renderImageContent(targetW, targetH);
-            }
-
-            // Applica elaborazione immagine termica (luminosità, contrasto, B/N o dithering)
-            applyThermalFilters(targetW, targetH);
-        }
-
-        function renderTextContent(w, h) {
-            const text = textInput.value || '';
-            const pad = Math.round(w * 0.06);
-            const fontSize = state.fontSize * (w / 680);
-            const lineHeight = fontSize * 1.45;
-
-            ctx.fillStyle = '#000000';
-            ctx.font = `500 ${fontSize}px 'Inter', sans-serif`;
-            ctx.textAlign = state.align;
-            ctx.textBaseline = 'top';
-
-            const maxWidth = w - pad * 2;
-            const startX = state.align === 'left' ? pad : (state.align === 'center' ? w / 2 : w - pad);
-            let y = pad;
-
-            const paragraphs = text.split('\n');
-            for (const p of paragraphs) {
-                if (p.trim() === '') {
-                    y += lineHeight * 0.7;
-                    continue;
-                }
-                const words = p.split(' ');
-                let line = '';
-                for (let n = 0; n < words.length; n++) {
-                    const testLine = line + words[n] + ' ';
-                    const metrics = ctx.measureText(testLine);
-                    if (metrics.width > maxWidth && n > 0) {
-                        ctx.fillText(line.trimEnd(), startX, y);
-                        line = words[n] + ' ';
-                        y += lineHeight;
-                    } else {
-                        line = testLine;
-                    }
-                }
-                ctx.fillText(line.trimEnd(), startX, y);
-                y += lineHeight;
-                if (y > h - pad) break;
-            }
-        }
-
-        function renderImageContent(w, h) {
-            if (!state.loadedImage) {
-                ctx.fillStyle = '#64748b';
-                ctx.font = `500 ${Math.round(w * 0.032)}px 'Inter', sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('Carica un’immagine o uno screenshot', w / 2, h / 2 - 14);
-                ctx.font = `400 ${Math.round(w * 0.024)}px 'Inter', sans-serif`;
-                ctx.fillStyle = '#94a3b8';
-                ctx.fillText('dal pannello laterale', w / 2, h / 2 + 22);
-                return;
-            }
-
-            const img = state.loadedImage;
-            const pad = state.imageFit === 'contain' ? Math.round(w * 0.04) : 0;
-            const availW = w - pad * 2;
-            const availH = h - pad * 2;
-            const imgRatio = img.width / img.height;
-            const boxRatio = availW / availH;
-
-            let drawW, drawH, drawX, drawY;
-            if (state.imageFit === 'contain') {
-                if (imgRatio > boxRatio) {
-                    drawW = availW;
-                    drawH = availW / imgRatio;
-                } else {
-                    drawH = availH;
-                    drawW = availH * imgRatio;
-                }
-            } else {
-                if (imgRatio > boxRatio) {
-                    drawH = availH;
-                    drawW = availH * imgRatio;
-                } else {
-                    drawW = availW;
-                    drawH = availW / imgRatio;
-                }
-            }
-
-            drawX = (w - drawW) / 2;
-            drawY = (h - drawH) / 2;
-            ctx.drawImage(img, drawX, drawY, drawW, drawH);
-        }
-
-        function applyThermalFilters(w, h) {
-            // Se siamo in modalità testo puro e l'utente usa soglia/dither, manteniamo il testo ultra nitido
-            const imageData = ctx.getImageData(0, 0, w, h);
-            const data = imageData.data;
-
-            const brightness = state.brightness;
-            const contrastFactor = (259 * (state.contrast + 255)) / (255 * (259 - state.contrast));
-            const threshold = state.threshold;
-
-            // 1. Scala di grigi + Luminosità + Contrasto
-            const gray = new Float32Array(w * h);
-            for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-                let lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                lum = contrastFactor * (lum - 128) + 128 + brightness;
-                gray[p] = Math.max(0, Math.min(255, lum));
-            }
-
-            // 2. Conversione finale
-            if (state.ditherMode === 'dither') {
-                // Algoritmo di dithering Floyd-Steinberg
-                for (let y = 0; y < h; y++) {
-                    for (let x = 0; x < w; x++) {
-                        const idx = y * w + x;
-                        const oldPixel = gray[idx];
-                        const newPixel = oldPixel < threshold ? 0 : 255;
-                        gray[idx] = newPixel;
-                        const err = oldPixel - newPixel;
-
-                        if (x + 1 < w) gray[idx + 1] += err * 7 / 16;
-                        if (y + 1 < h) {
-                            if (x > 0) gray[idx + w - 1] += err * 3 / 16;
-                            gray[idx + w] += err * 5 / 16;
-                            if (x + 1 < w) gray[idx + w + 1] += err * 1 / 16;
-                        }
-                    }
-                }
-                for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-                    const v = gray[p] < 128 ? 0 : 255;
-                    data[i] = data[i + 1] = data[i + 2] = v;
-                }
-            } else if (state.ditherMode === 'threshold') {
-                for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-                    const v = gray[p] < threshold ? 0 : 255;
-                    data[i] = data[i + 1] = data[i + 2] = v;
-                }
-            } else {
-                // Scala di grigi
-                for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-                    const v = gray[p];
-                    data[i] = data[i + 1] = data[i + 2] = v;
-                }
-            }
-
-            ctx.putImageData(imageData, 0, 0);
-        }
-
-        // ==========================================
-        // CONNESSIONE BLUETOOTH (WEB BLUETOOTH API)
-        // ==========================================
-        function updateBTUI() {
-            const dot = document.getElementById('bt-status-dot');
-            const text = document.getElementById('bt-status-text');
-            const label = document.getElementById('btn-connect-label');
-            const btn = document.getElementById('btn-connect-bt');
-
-            if (state.isConnected && state.bleDevice) {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                text.textContent = state.bleDevice.name || 'L81 Connessa';
-                label.textContent = 'Disconnetti';
-                btn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm';
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-                text.textContent = 'Disconnesso';
-                label.textContent = 'Connetti';
-                btn.className = 'flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm';
-            }
-        }
-
-        async function connectBluetooth() {
-            if (state.isConnected && state.bleDevice) {
-                if (state.bleDevice.gatt.connected) {
-                    state.bleDevice.gatt.disconnect();
-                }
-                state.isConnected = false;
-                state.bleCharacteristic = null;
-                updateBTUI();
-                showToast('Stampante disconnessa', 'info');
-                return;
-            }
-
-            if (!navigator.bluetooth) {
-                showToast('Web Bluetooth non disponibile. Usa Bluefy/WebBLE su iPad oppure AirPrint/PDF.', 'warning');
-                return;
-            }
-
-            try {
-                showToast('Ricerca stampante Bluetooth...', 'info');
-                const device = await navigator.bluetooth.requestDevice({
-                    acceptAllDevices: true,
-                    optionalServices: COMMON_PRINTER_SERVICES
-                });
-
-                device.addEventListener('gattserverdisconnected', () => {
-                    state.isConnected = false;
-                    state.bleCharacteristic = null;
-                    updateBTUI();
-                    showToast('Connessione Bluetooth interrotta', 'warning');
-                });
-
-                const server = await device.gatt.connect();
-                let writeChar = null;
-
-                // Cerca automaticamente una caratteristica scrivibile tra gli UUID comuni
-                for (const serviceUuid of COMMON_PRINTER_SERVICES) {
-                    try {
-                        const service = await server.getPrimaryService(serviceUuid);
-                        const chars = await service.getCharacteristics();
-                        for (const c of chars) {
-                            if (c.properties.write || c.properties.writeWithoutResponse) {
-                                writeChar = c;
-                                break;
-                            }
-                        }
-                        if (writeChar) break;
-                    } catch (_) {
-                        // Continua a provare il prossimo UUID
-                    }
-                }
-
-                if (!writeChar) {
-                    throw new Error('Servizio di stampa compatibile non trovato sul dispositivo selezionato.');
-                }
-
-                state.bleDevice = device;
-                state.bleServer = server;
-                state.bleCharacteristic = writeChar;
-                state.isConnected = true;
-                updateBTUI();
-                showToast(`Connesso a ${device.name || 'Stampante BLE'}!`, 'success');
-            } catch (err) {
-                console.error('Errore BLE:', err);
-                if (err.name !== 'NotFoundError') {
-                    showToast(`Errore Bluetooth: ${err.message}`, 'error');
-                }
-            }
-        }
-
-        // ==========================================
-        // INVIO DATI RASTER ESC/POS VIA BLUETOOTH
-        // ==========================================
-        async function printViaBluetooth() {
-            if (!state.isConnected || !state.bleCharacteristic) {
-                showToast('Connetti prima la stampante Bluetooth o usa AirPrint/PDF.', 'warning');
-                return;
-            }
-
-            const overlay = document.getElementById('print-progress-overlay');
-            const bar = document.getElementById('print-progress-bar');
-            const statusText = document.getElementById('print-progress-text');
-            overlay.classList.remove('hidden');
-
-            try {
-                // Ridimensiona in base ai punti orizzontali della testina scelta (limite sicuro per BLE)
-                const width = canvas.width;
-                const height = canvas.height;
-                const widthBytes = Math.ceil(width / 8);
-                const imgData = ctx.getImageData(0, 0, width, height).data;
-
-                // Inizializzazione ESC/POS: ESC @ (0x1B 0x40)
-                await state.bleCharacteristic.writeValue(new Uint8Array([0x1B, 0x40]));
-
-                // Invio a bande da 24 righe per evitare saturazione del buffer BLE
-                const bandHeight = 24;
-                const totalBands = Math.ceil(height / bandHeight);
-
-                for (let b = 0; b < totalBands; b++) {
-                    const yStart = b * bandHeight;
-                    const currentBandH = Math.min(bandHeight, height - yStart);
-                    const payloadSize = widthBytes * currentBandH;
-                    const cmd = new Uint8Array(8 + payloadSize);
-
-                    // Comando raster bit image: GS v 0 m xL xH yL yH
-                    cmd[0] = 0x1D;
-                    cmd[1] = 0x76;
-                    cmd[2] = 0x30;
-                    cmd[3] = 0x00;
-                    cmd[4] = widthBytes & 0xFF;
-                    cmd[5] = (widthBytes >> 8) & 0xFF;
-                    cmd[6] = currentBandH & 0xFF;
-                    cmd[7] = (currentBandH >> 8) & 0xFF;
-
-                    let offset = 8;
-                    for (let y = 0; y < currentBandH; y++) {
-                        for (let xb = 0; xb < widthBytes; xb++) {
-                            let byte = 0;
-                            for (let bit = 0; bit < 8; bit++) {
-                                const px = xb * 8 + bit;
-                                if (px < width) {
-                                    const i = ((yStart + y) * width + px) * 4;
-                                    const lum = (imgData[i] + imgData[i + 1] + imgData[i + 2]) / 3;
-                                    if (lum < 128) {
-                                        byte |= (0x80 >> bit);
-                                    }
-                                }
-                            }
-                            cmd[offset++] = byte;
-                        }
-                    }
-
-                    // Invio a pacchetti (chunk) da 100 byte per compatibilità BLE
-                    const chunkSize = 100;
-                    for (let c = 0; c < cmd.length; c += chunkSize) {
-                        const chunk = cmd.slice(c, c + chunkSize);
-                        if (state.bleCharacteristic.writeValueWithoutResponse) {
-                            await state.bleCharacteristic.writeValueWithoutResponse(chunk);
-                        } else {
-                            await state.bleCharacteristic.writeValue(chunk);
-                        }
-                    }
-
-                    const pct = Math.round(((b + 1) / totalBands) * 100);
-                    bar.style.width = `${pct}%`;
-                    statusText.textContent = `Invio in corso: ${pct}%`;
-                }
-
-                // Avanzamento carta finale (3 righe)
-                await state.bleCharacteristic.writeValue(new Uint8Array([0x1B, 0x64, 0x03]));
-                showToast('Stampa inviata con successo!', 'success');
-            } catch (err) {
-                console.error('Errore stampa BLE:', err);
-                showToast(`Errore durante la stampa: ${err.message}`, 'error');
-            } finally {
-                overlay.classList.add('hidden');
-                bar.style.width = '0%';
-            }
-        }
-
-        // ==========================================
-        // EVENT LISTENERS
-        // ==========================================
-        function bindEvents() {
-            // Switch Tabs Testo / Immagine
-            const tabText = document.getElementById('tab-text');
-            const tabImage = document.getElementById('tab-image');
-            const panelText = document.getElementById('panel-text');
-            const panelImage = document.getElementById('panel-image');
-
-            tabText.addEventListener('click', () => {
-                state.mode = 'text';
-                tabText.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all';
-                tabImage.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
-                panelText.classList.remove('hidden');
-                panelImage.classList.add('hidden');
-                renderPreview();
-            });
-
-            tabImage.addEventListener('click', () => {
-                state.mode = 'image';
-                tabImage.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all';
-                tabText.className = 'flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all';
-                panelImage.classList.remove('hidden');
-                panelText.classList.add('hidden');
-                renderPreview();
-            });
-
-            // Input Testo & Formattazione
-            textInput.addEventListener('input', renderPreview);
-            fontSizeSelect.addEventListener('change', (e) => {
-                state.fontSize = Number(e.target.value);
-                renderPreview();
-            });
-
-            document.querySelectorAll('.align-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.align-btn').forEach(b => {
-                        b.className = 'align-btn p-1.5 rounded-lg hover:bg-white/60 flex justify-center';
-                    });
-                    btn.className = 'align-btn p-1.5 rounded-lg bg-white shadow-sm flex justify-center';
-                    state.align = btn.dataset.align;
-                    renderPreview();
-                });
-            });
-
-            // Caricamento Immagine
-            imageUpload.addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        state.loadedImage = img;
-                        document.getElementById('image-file-name').textContent = file.name;
-                        document.getElementById('image-file-info').classList.remove('hidden');
-                        renderPreview();
-                    };
-                    img.src = ev.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-
-            document.getElementById('btn-clear-image').addEventListener('click', () => {
-                state.loadedImage = null;
-                imageUpload.value = '';
-                document.getElementById('image-file-info').classList.add('hidden');
-                renderPreview();
-            });
-
-            imageFitSelect.addEventListener('change', (e) => {
-                state.imageFit = e.target.value;
-                renderPreview();
-            });
-
-            // Formato Carta & Orientamento
-            paperSizeSelect.addEventListener('change', (e) => {
-                state.paperSize = e.target.value;
-                renderPreview();
-            });
-
-            const btnPort = document.getElementById('btn-orient-portrait');
-            const btnLand = document.getElementById('btn-orient-landscape');
-            btnPort.addEventListener('click', () => {
-                state.orientation = 'portrait';
-                btnPort.className = 'flex items-center justify-center gap-1 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition-all';
-                btnLand.className = 'flex items-center justify-center gap-1 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-all';
-                renderPreview();
-            });
-            btnLand.addEventListener('click', () => {
-                state.orientation = 'landscape';
-                btnLand.className = 'flex items-center justify-center gap-1 rounded-lg bg-white text-slate-900 shadow-sm text-xs font-semibold transition-all';
-                btnPort.className = 'flex items-center justify-center gap-1 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-all';
-                renderPreview();
-            });
-
-            // Filtri Termici
-            ditherModeSelect.addEventListener('change', (e) => {
-                state.ditherMode = e.target.value;
-                renderPreview();
-            });
-            sliderBrightness.addEventListener('input', (e) => {
-                state.brightness = Number(e.target.value);
-                document.getElementById('val-brightness').textContent = state.brightness;
-                renderPreview();
-            });
-            sliderContrast.addEventListener('input', (e) => {
-                state.contrast = Number(e.target.value);
-                document.getElementById('val-contrast').textContent = state.contrast;
-                renderPreview();
-            });
-            sliderThreshold.addEventListener('input', (e) => {
-                state.threshold = Number(e.target.value);
-                document.getElementById('val-threshold').textContent = state.threshold;
-                renderPreview();
-            });
-
-            document.getElementById('btn-reset-filters').addEventListener('click', () => {
-                state.brightness = 0;
-                state.contrast = 15;
-                state.threshold = 140;
-                sliderBrightness.value = 0;
-                sliderContrast.value = 15;
-                sliderThreshold.value = 140;
-                document.getElementById('val-brightness').textContent = '0';
-                document.getElementById('val-contrast').textContent = '15';
-                document.getElementById('val-threshold').textContent = '140';
-                renderPreview();
-            });
-
-            // Pulsanti Bluetooth e Stampa AirPrint
-            document.getElementById('btn-connect-bt').addEventListener('click', connectBluetooth);
-            document.getElementById('btn-print-bt').addEventListener('click', printViaBluetooth);
-            document.getElementById('btn-print-airprint').addEventListener('click', () => {
-                window.print();
-            });
-        }
-
-        // Avvio applicazione
-        window.addEventListener('load', () => {
-            if (window.lucide) {
-                lucide.createIcons();
-            }
-            checkBluetoothSupport();
-            bindEvents();
-            renderPreview();
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, x, pad + idx * lineH);
         });
-    </script>
+        return c;
+      }
+
+      function canvasToEscPosRaster(canvas) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const bytesPerRow = Math.ceil(w / 8);
+        const data = ctx.getImageData(0, 0, w, h).data;
+
+        const out = [0x1b, 0x40]; // ESC @ init
+        for (let y = 0; y < h; y++) {
+          out.push(0x1d, 0x76, 0x30, 0x00);
+          out.push(bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff, 0x01, 0x00);
+          for (let xByte = 0; xByte < bytesPerRow; xByte++) {
+            let b = 0;
+            for (let bit = 0; bit < 8; bit++) {
+              const x = xByte * 8 + bit;
+              if (x < w) {
+                const idx = (y * w + x) * 4;
+                const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+                if (lum < Number(els.threshold.value)) {
+                  b |= (0x80 >> bit);
+                }
+              }
+            }
+            out.push(b);
+          }
+        }
+        out.push(0x1d, 0x56, 0x42, 0x00); // Feed/cut hint
+        return new Uint8Array(out);
+      }
+
+      async function findWritableCharacteristic(server) {
+        const services = await server.getPrimaryServices();
+        for (const service of services) {
+          const chars = await service.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.writeWithoutResponse || ch.properties.write) {
+              return ch;
+            }
+          }
+        }
+        return null;
+      }
+
+      async function connectBLE() {
+        if (!navigator.bluetooth) {
+          setLog('Web Bluetooth non disponibile in questo browser. Usa Bluefy.');
+          return;
+        }
+        try {
+          setLog('Ricerca dispositivo BLE...');
+          bleDevice = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: [
+              '000018f0-0000-1000-8000-00805f9b34fb',
+              '0000ffe0-0000-1000-8000-00805f9b34fb',
+              '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+            ],
+          });
+
+          bleDevice.addEventListener('gattserverdisconnected', () => {
+            writeChar = null;
+            els.bleStatus.textContent = 'Disconnesso';
+            els.blePrint.disabled = true;
+            els.disconnect.disabled = true;
+            setLog('Dispositivo BLE disconnesso.');
+          });
+
+          const server = await bleDevice.gatt.connect();
+          writeChar = await findWritableCharacteristic(server);
+          if (!writeChar) {
+            throw new Error('Nessuna caratteristica BLE scrivibile trovata.');
+          }
+
+          els.bleStatus.textContent = bleDevice.name || 'DP_L81 (BLE)';
+          els.blePrint.disabled = false;
+          els.disconnect.disabled = false;
+          setLog(`Connesso a ${els.bleStatus.textContent}.`);
+        } catch (err) {
+          setLog(`Errore BLE: ${err && err.message ? err.message : String(err)}`);
+        }
+      }
+
+      async function writeChunk(ch, bytes) {
+        if (ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') {
+          await ch.writeValueWithoutResponse(bytes);
+        } else {
+          await ch.writeValue(bytes);
+        }
+      }
+
+      async function printBLE() {
+        if (!writeChar) {
+          setLog('Collega prima la stampante via BLE.');
+          return;
+        }
+        try {
+          const sourceCanvas = mode === 'image' && loadedImage ? els.canvas : textToRasterCanvas();
+          const payload = canvasToEscPosRaster(sourceCanvas);
+
+          els.modal.classList.add('open');
+          els.modalTitle.textContent = 'Invio dati alla stampante...';
+
+          for (let offset = 0; offset < payload.length; offset += CHUNK_SIZE) {
+            const slice = payload.slice(offset, offset + CHUNK_SIZE);
+            await writeChunk(writeChar, slice);
+            const pct = Math.min(100, Math.round(((offset + slice.length) / payload.length) * 100));
+            els.modalProgress.textContent = `${pct}%`;
+            await new Promise((r) => setTimeout(r, 18));
+          }
+
+          setLog(`Inviati ${payload.length} byte alla stampante.`);
+        } catch (err) {
+          setLog(`Errore invio BLE: ${err && err.message ? err.message : String(err)}`);
+        } finally {
+          els.modal.classList.remove('open');
+        }
+      }
+
+      function printFallback() {
+        const sourceCanvas = mode === 'image' && loadedImage ? els.canvas : textToRasterCanvas();
+        const dataUrl = sourceCanvas.toDataURL('image/png');
+        const win = window.open('', '_blank');
+        if (win) {
+          win.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stampa L81</title><style>@page{size:80mm auto;margin:0}body{margin:0;background:#fff;display:flex;justify-content:center}img{width:80mm;height:auto;display:block}</style></head><body><img src="${dataUrl}" onload="setTimeout(()=>window.print(),180)"></body></html>`);
+          win.document.close();
+          setLog('Aperta scheda di stampa / esportazione PDF.');
+          return;
+        }
+        setLog('Pop-up bloccato in Bluefy: abilita i pop-up o apri questo URL in Safari per AirPrint.');
+      }
+
+      function triggerAirPrint() {
+        const isBluefy = /Bluefy/i.test(navigator.userAgent);
+        if (isBluefy) {
+          printFallback();
+          return;
+        }
+
+        let fired = false;
+        const onAfter = () => { fired = true; };
+        window.addEventListener('afterprint', onAfter, { once: true });
+
+        try {
+          window.print();
+        } catch (_) {
+          printFallback();
+          return;
+        }
+
+        setTimeout(() => {
+          window.removeEventListener('afterprint', onAfter);
+          if (!fired) printFallback();
+        }, 600);
+      }
+
+      els.tabText.addEventListener('click', () => {
+        mode = 'text';
+        els.tabText.classList.add('active');
+        els.tabImg.classList.remove('active');
+        els.boxText.style.display = 'block';
+        els.boxImg.style.display = 'none';
+        renderPreview();
+      });
+
+      els.tabImg.addEventListener('click', () => {
+        mode = 'image';
+        els.tabImg.classList.add('active');
+        els.tabText.classList.remove('active');
+        els.boxImg.style.display = 'block';
+        els.boxText.style.display = 'none';
+        renderPreview();
+      });
+
+      els.inputFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            loadedImage = img;
+            renderPreview();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      [els.inputText, els.fontSize, els.textAlign, els.paperMode, els.threshold, els.contrast]
+        .forEach((el) => el.addEventListener('input', renderPreview));
+
+      els.connect.addEventListener('click', connectBLE);
+      els.disconnect.addEventListener('click', () => {
+        if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+        }
+      });
+      els.blePrint.addEventListener('click', printBLE);
+      els.airprint.addEventListener('click', triggerAirPrint);
+
+      renderPreview();
+    })();
+  </script>
 </body>
 </html>
